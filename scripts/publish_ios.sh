@@ -39,8 +39,9 @@ fi
 if [ ! -d .git ]; then
   echo "[1/4] 初始化 git 仓库"
   git init -q
-  git branch -M main
 fi
+# workflow 监听 main 分支，无论原分支名是什么都统一成 main
+git branch -M main
 
 git add -A
 if git diff --cached --quiet; then
