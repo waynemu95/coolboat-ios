@@ -1,0 +1,4 @@
+module KindleConv {
+    header "kindleconv.h"
+    export *
+}

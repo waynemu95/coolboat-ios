@@ -1,0 +1,34 @@
+# iOS 云编译需要：server.py + 它的静态依赖（webclip.html / webclip-icon.png /
+# qrcode.min.js / qrcode-generator.js）+ ios_build/ + .github/workflows/
+# server.py 会在 import 时读取下面四个文件，缺失会导致 CI 生成的 WebAssets
+# 缺少二维码库与 Web Clip 页面，Kindle 页二维码会失效。
+
+# 安卓工程（体积大，CI 用不到）
+android_build/
+
+# Rust 交叉编译缓存
+.toolchain/
+ios_build/native/converter/target/
+ios_build/native/clap-stub/target/
+
+# 其它平台 / 临时目录
+notebook_sync/
+tools/
+books/
+build/
+*.miora
+start.bat
+
+# Python
+__pycache__/
+*.pyc
+
+# 编辑器与系统
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+*.log
+
+# WorkBuddy 内部目录
+.workbuddy/

@@ -1,0 +1,219 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="谝寒船">
+<meta name="theme-color" content="#2f6df6">
+<link rel="apple-touch-icon" href="/webclip-icon.png">
+<title>谝寒船 · 传书</title>
+<style>
+:root{--bg:#f5f6f8;--card:#fff;--line:#e6e8ec;--text:#1c2230;--muted:#6b7280;--accent:#2f6df6;--danger:#d64545;--ok:#14865b}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+body{margin:0;background:var(--bg);color:var(--text);font:15px/1.5 -apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif;
+ padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
+header{padding:20px 18px 12px}
+h1{margin:0;font-size:26px;letter-spacing:-.02em}
+h1 em{font-style:normal;color:var(--accent);font-size:13px;font-weight:600;margin-left:6px}
+.sub{color:var(--muted);font-size:13px;margin:4px 0 0}
+.wrap{padding:0 14px 40px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:16px;margin-bottom:12px;box-shadow:0 2px 10px rgba(20,30,60,.04)}
+.card h2{font-size:15px;margin:0 0 12px}
+.addr{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.addr code{flex:1;min-width:180px;background:#f1f4fb;border-radius:9px;padding:9px 11px;font-size:12px;word-break:break-all}
+.btn{border:1px solid var(--line);background:#fff;color:var(--text);border-radius:10px;padding:9px 13px;font-size:14px;font-weight:600;cursor:pointer;display:inline-block;text-decoration:none}
+.btn:active{opacity:.7}
+.btn.primary{background:var(--accent);border-color:var(--accent);color:#fff;width:100%;padding:14px;font-size:16px}
+.btn.small{padding:6px 10px;font-size:12px}
+.btn.danger{color:var(--danger)}
+.pick{border:2px dashed #cbd2e0;border-radius:12px;padding:28px 12px;text-align:center;color:var(--muted);background:#fafbfe;margin-bottom:12px}
+.pick b{display:block;color:var(--text);font-size:16px;margin-bottom:4px}
+input[type=file]{display:none}
+.progress{height:6px;background:#e9edf5;border-radius:6px;overflow:hidden;display:none;margin:12px 0}
+.progress i{display:block;height:100%;width:0;background:var(--accent);transition:width .1s}
+.row{display:flex;gap:10px;align-items:center;padding:12px 0;border-bottom:1px solid var(--line)}
+.row:last-child{border-bottom:0}
+.badge{flex:0 0 46px;text-align:center;font-size:10px;font-weight:700;padding:6px 0;border-radius:7px;background:#eef2fb;color:#4a5b7d;text-transform:uppercase}
+.meta{flex:1;min-width:0}
+.name{font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.small{font-size:12px;color:var(--muted)}
+.acts{display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end}
+.empty{text-align:center;color:var(--muted);padding:26px 0}
+.tip{background:#fff8e8;color:#7a5b16;border-radius:10px;padding:11px 13px;font-size:12px;margin:0 0 12px}
+#toast{position:fixed;left:50%;bottom:calc(24px + env(safe-area-inset-bottom));transform:translateX(-50%);background:#202838;color:#fff;
+ padding:10px 16px;border-radius:10px;font-size:13px;z-index:99;max-width:88%;display:none;text-align:center}
+#install{display:none;position:sticky;top:0;z-index:20;background:#1c2230;color:#fff;padding:10px 14px;font-size:13px;
+ align-items:center;gap:10px;border-radius:0 0 12px 12px}
+#install span{flex:1}
+#install b{color:#8ab4ff}
+footer{text-align:center;color:var(--muted);font-size:12px;padding:10px 0 20px}
+</style>
+</head>
+<body>
+<div id="install"><span>点底部「分享」→ <b>添加到主屏幕</b>，就能像 App 一样打开</span><button class="btn small" id="installClose">知道了</button></div>
+<header>
+  <h1>谝寒船 <em>CoolBoat Web Clip</em></h1>
+  <p class="sub">iPhone 上选书 → 局域网送进书库 → Kindle 直接下载</p>
+</header>
+<div class="wrap">
+  <section class="card">
+    <h2>Kindle 请访问</h2>
+    <div class="addr"><code id="kindleAddr">读取中…</code><button class="btn small" id="copyAddr">复制</button><button class="btn small" id="resetBase">重设服务</button></div>
+    <p class="small" id="svcInfo" style="margin:10px 0 0"></p>
+  </section>
+
+  <section class="card">
+    <h2>上传电子书</h2>
+    <div class="pick" id="pick"><b>点击选择文件</b>可从「文件」App 选书，支持多选</div>
+    <input type="file" id="files" multiple accept=".epub,.azw3,.azw,.mobi,.prc,.pdf,.txt,.docx,.doc,.rtf,.html,.htm,.fb2,.odt">
+    <div class="progress" id="progress"><i></i></div>
+    <button class="btn primary" id="upload" disabled>上传到书库</button>
+  </section>
+
+  <section class="card">
+    <h2>书库 <span class="small" id="count"></span></h2>
+    <div class="tip">Kindle 连同一个 Wi-Fi（或连这台设备开的热点），打开实验性浏览器输入上方地址，点书名下载。开热点时需关闭 AP 隔离。</div>
+    <div id="list"><div class="empty">加载中…</div></div>
+  </section>
+  <footer>局域网本地服务 · 不经过云端</footer>
+</div>
+<div id="toast"></div>
+<script>
+(function () {
+  'use strict';
+  var $ = function (s) { return document.querySelector(s); };
+  var base = localStorage.getItem('coolboat_base') || location.origin;
+  var override = new URLSearchParams(location.search).get('base');
+  if (override) {
+    base = override.replace(/\/$/, '');
+    localStorage.setItem('coolboat_base', base);
+  }
+  var selected = [], items = [], info = {};
+
+  function esc(s) {
+    return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) {
+      return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];
+    });
+  }
+  function sizeText(n) {
+    if (n < 1024) return n + ' B';
+    if (n < 1048576) return (n / 1024).toFixed(1) + ' KB';
+    if (n < 1073741824) return (n / 1048576).toFixed(1) + ' MB';
+    return (n / 1073741824).toFixed(2) + ' GB';
+  }
+  var toastTimer;
+  function toast(msg) {
+    var el = $('#toast');
+    el.textContent = msg; el.style.display = 'block';
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(function () { el.style.display = 'none'; }, 2600);
+  }
+  function api(path, options) {
+    return fetch(base + path, options).then(function (res) {
+      return res.json().catch(function () { throw new Error('服务返回异常'); }).then(function (data) {
+        if (!res.ok || data.ok === false) throw new Error(data.error || '操作失败');
+        return data;
+      });
+    });
+  }
+  function post(path, payload) {
+    return api(path, {method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify(payload)});
+  }
+
+  function loadInfo() {
+    return api('/api/info').then(function (data) {
+      info = data;
+      var url = (data.urls && data.urls.length) ? data.urls[0] + '/kindle' : base + '/kindle';
+      $('#kindleAddr').textContent = url;
+      $('#svcInfo').textContent = '服务：' + base.replace(/^https?:\/\//, '') + (data.version ? ' · v' + data.version : '');
+      return data;
+    }).catch(function (e) { toast('读取服务信息失败：' + e.message); });
+  }
+  function render() {
+    $('#count').textContent = '· ' + items.length + ' 本';
+    if (!items.length) { $('#list').innerHTML = '<div class="empty">书库是空的，先选几本书吧</div>'; return; }
+    var ready = {azw3:1,azw:1,mobi:1,prc:1,pdf:1,txt:1,kfx:1};
+    $('#list').innerHTML = items.map(function (it) {
+      var canConv = info.calibre && !ready[it.ext] && ['epub','txt','docx','doc','rtf','html','htm','fb2','odt','mobi'].indexOf(it.ext) >= 0;
+      return '<div class="row">' +
+        '<span class="badge">' + esc(it.ext) + '</span>' +
+        '<div class="meta"><div class="name">' + esc(it.name) + '</div>' +
+        '<div class="small">' + sizeText(it.size) + ' · ' + esc(it.added) + '</div></div>' +
+        '<div class="acts"><a class="btn small" href="' + esc(base + '/d/' + it.id) + '">下载</a>' +
+        (canConv ? '<button class="btn small" data-act="convert" data-id="' + esc(it.id) + '">转换</button>' : '') +
+        '<button class="btn small danger" data-act="delete" data-id="' + esc(it.id) + '">删除</button></div></div>';
+    }).join('');
+  }
+  function loadList() {
+    return api('/api/list').then(function (data) { items = data.items || []; render(); })
+      .catch(function (e) { toast('书库加载失败：' + e.message); });
+  }
+
+  $('#pick').onclick = function () { $('#files').click(); };
+  $('#files').onchange = function (e) {
+    selected = Array.prototype.slice.call(e.target.files || []);
+    $('#upload').disabled = !selected.length;
+    if (selected.length) toast('已选 ' + selected.length + ' 个文件，共 ' + sizeText(selected.reduce(function (a, f) { return a + f.size; }, 0)));
+  };
+  $('#upload').onclick = function () {
+    if (!selected.length) return;
+    var fd = new FormData();
+    selected.forEach(function (f) { fd.append('files[]', f, f.name); });
+    var xhr = new XMLHttpRequest();
+    $('#progress').style.display = 'block'; $('#upload').disabled = true;
+    xhr.upload.onprogress = function (e) {
+      if (e.lengthComputable) $('#progress i').style.width = (e.loaded / e.total * 100) + '%';
+    };
+    xhr.onload = function () {
+      $('#progress').style.display = 'none'; $('#progress i').style.width = '0'; $('#upload').disabled = false;
+      if (xhr.status >= 200 && xhr.status < 300) {
+        toast('已上传 ' + selected.length + ' 本');
+        selected = []; $('#files').value = ''; loadList();
+      } else toast('上传失败：HTTP ' + xhr.status);
+    };
+    xhr.onerror = function () {
+      $('#progress').style.display = 'none'; $('#upload').disabled = false; toast('网络错误，上传失败');
+    };
+    xhr.open('POST', base + '/api/upload'); xhr.send(fd);
+  };
+  $('#list').onclick = function (e) {
+    var btn = e.target.closest('button[data-act]');
+    if (!btn) return;
+    var id = btn.getAttribute('data-id'), act = btn.getAttribute('data-act');
+    if (act === 'delete' && !confirm('确定删除这本书？')) return;
+    post(act === 'delete' ? '/api/delete' : '/api/convert', {id:id})
+      .then(function () { toast(act === 'delete' ? '已删除' : '已生成新文件'); loadList(); })
+      .catch(function (err) { toast(err.message); });
+  };
+  $('#copyAddr').onclick = function () {
+    var text = $('#kindleAddr').textContent;
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(text).then(function () { toast('地址已复制'); });
+    } else {
+      var ta = document.createElement('textarea'); ta.value = text; document.body.appendChild(ta);
+      ta.select(); document.execCommand('copy'); ta.remove(); toast('地址已复制');
+    }
+  };
+
+  $('#resetBase').onclick = function () {
+    if (!confirm('把服务地址改回当前网页所在地址？')) return;
+    localStorage.removeItem('coolboat_base');
+    location.href = location.pathname;
+  };
+
+  if (!window.navigator.standalone && !localStorage.getItem('coolboat_install_tip')) {
+    $('#install').style.display = 'flex';
+  }
+  $('#installClose').onclick = function () {
+    localStorage.setItem('coolboat_install_tip', '1'); $('#install').style.display = 'none';
+  };
+
+  loadInfo().then(loadList);
+  setInterval(function () { loadInfo(); loadList(); }, 20000);
+})();
+</script>
+</body>
+</html>

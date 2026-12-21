@@ -1,0 +1,23 @@
+[package]
+name = "kindleconv-ios"
+version = "0.1.0"
+edition = "2021"
+
+[lib]
+name = "kindleconv"
+crate-type = ["staticlib"]
+
+[dependencies]
+kindling-mobi = "0.46.3"
+
+[patch.crates-io]
+# kindling-mobi 仅为 CLI 声明 clap；库本体不使用，避免编译 proc-macro 依赖。
+clap = { path = "../clap-stub" }
+
+[profile.release]
+opt-level = 2
+lto = "thin"
+codegen-units = 1
+# 静态库需保留 no_mangle 符号供 Swift weak 链接；切勿 strip。
+strip = false
+panic = "unwind"
