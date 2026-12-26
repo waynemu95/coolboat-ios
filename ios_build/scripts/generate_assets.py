@@ -60,6 +60,10 @@ enum WebAssets {{
 {icon}
     )
 
+    static let sshHTML = decoded(
+{ssh}
+    )
+
     static func kindle(items: [[String: Any]], showAll: Bool) -> String {{
         let ready: Set<String> = ["azw3", "azw", "mobi", "prc", "pdf", "txt", "kfx"]
         var rows: [String] = []
@@ -172,6 +176,7 @@ def main():
         qrgen=swift_base64(srv.QRGEN_LIB_JS),
         kindleqr=swift_base64(srv.KINDLE_QR_HTML),
         icon=swift_base64(icon),
+        ssh=swift_base64(srv.SSH_HTML),
     )
     OUT.write_text(rendered, encoding="utf-8")
     print(f"已生成 {OUT}（{OUT.stat().st_size} 字节）")

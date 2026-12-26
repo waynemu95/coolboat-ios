@@ -35,6 +35,12 @@ jobs:
         working-directory: ios_build
         run: python3 scripts/generate_assets.py
 
+      - name: Resolve SwiftPM dependencies
+        run: |
+          xcodebuild -resolvePackageDependencies \
+            -project ios_build/CoolBoat.xcodeproj \
+            -scheme CoolBoat
+
       - name: Validate project
         working-directory: ios_build
         run: |

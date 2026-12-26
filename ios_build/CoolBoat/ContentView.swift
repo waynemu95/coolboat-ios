@@ -20,6 +20,13 @@ struct WebPanel: UIViewRepresentable {
         let web = WKWebView(frame: .zero, configuration: config)
         web.navigationDelegate = context.coordinator
         web.allowsBackForwardNavigationGestures = true
+        // 台前调度下窗口可任意缩放，交给 Auto Layout 自适应，不固定尺寸。
+        web.translatesAutoresizingMaskIntoConstraints = false
+        bridge.webView = web
+        SshManager.shared.outputHandler = { [weak web] text in
+            let script = "window.__sshOutput && window.__sshOutput(\(CoolBoatBridge.jsString(text)));"
+            DispatchQueue.main.async { web?.evaluateJavaScript(script, completionHandler: nil) }
+        }
         return web
     }
 
@@ -66,7 +73,8 @@ struct WebPanel: UIViewRepresentable {
 }
 
 struct ContentView: View {
-    @StateObject private var server = HttpServer()
+    @EnvironmentObject private var server: HttpServer
+    @Environment(\.openWindow) private var openWindow
     @ObservedObject private var bridge = BridgeState.shared
     @State private var showScanner = false
     @State private var showGallery = false
@@ -83,6 +91,7 @@ struct ContentView: View {
                 Divider()
                 WebPanel(url: $bridge.targetURL, reloadToken: $bridge.reloadToken, bridge: webBridge)
                     .id(server.port)
+                    .frame(maxWidth: .infinity, maxHeight: .infinity)
             }
             .onAppear {
                 server.start()
@@ -138,6 +147,7 @@ struct ContentView: View {
         .onReceive(bridge.$fileRequest) { value in
             if value > 0 { showFiles = true }
         }
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
     }
 
     private var header: some View {
@@ -152,21 +162,49 @@ struct ContentView: View {
                     Text(server.status).font(.system(size: 10)).foregroundColor(.secondary)
                     Text(LocalNetwork.preferredIP() ?? "无局域网地址")
                         .font(.system(size: 10, design: .monospaced)).foregroundColor(.secondary)
+                        .lineLimit(1)
                 }
             }
-            Spacer()
-            Button(action: copyAddress) {
-                Label("复制地址", systemImage: "doc.on.doc")
-                    .font(.system(size: 12, weight: .medium))
-            }
-            .buttonStyle(.bordered)
-            Button(action: { server.running ? server.stop() : server.start() }) {
-                Image(systemName: server.running ? "stop.circle" : "play.circle")
-                    .font(.system(size: 20))
+            Spacer(minLength: 4)
+            // 台前调度窗口可窄至 320pt，宽/窄两档自适应，避免顶栏挤压换行。
+            ViewThatFits(in: .horizontal) {
+                HStack(spacing: 8) {
+                    if UIDevice.current.userInterfaceIdiom == .pad {
+                        Button(action: { openWindow() }) {
+                            Label("新窗口", systemImage: "rectangle.split.2x1")
+                                .font(.system(size: 12, weight: .medium))
+                        }
+                        .buttonStyle(.bordered)
+                    }
+                    Button(action: copyAddress) {
+                        Label("复制地址", systemImage: "doc.on.doc")
+                            .font(.system(size: 12, weight: .medium))
+                    }
+                    .buttonStyle(.bordered)
+                    Button(action: { server.running ? server.stop() : server.start() }) {
+                        Image(systemName: server.running ? "stop.circle" : "play.circle")
+                            .font(.system(size: 20))
+                    }
+                }
+                HStack(spacing: 6) {
+                    if UIDevice.current.userInterfaceIdiom == .pad {
+                        Button(action: { openWindow() }) {
+                            Image(systemName: "rectangle.split.2x1").font(.system(size: 15))
+                        }
+                    }
+                    Button(action: copyAddress) {
+                        Image(systemName: "doc.on.doc").font(.system(size: 15))
+                    }
+                    Button(action: { server.running ? server.stop() : server.start() }) {
+                        Image(systemName: server.running ? "stop.circle" : "play.circle")
+                            .font(.system(size: 20))
+                    }
+                }
             }
         }
         .padding(.horizontal, 14)
         .padding(.vertical, 9)
+        .frame(minHeight: 48)
     }
 
     private var lockOverlay: some View {

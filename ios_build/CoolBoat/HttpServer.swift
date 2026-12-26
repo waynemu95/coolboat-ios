@@ -40,6 +40,8 @@ final class HttpServer: ObservableObject {
     // MARK: - 生命周期
 
     func start() {
+        // 台前调度多窗口可能重复触发启动，已运行时不重复绑定端口。
+        guard !running else { return }
         stop()
         // iOS 普通 App 没有绑定 80 端口的权限，先试一次，失败自动退到 8080。
         if Self.canBind(80), startListener(on: 80) {
@@ -198,6 +200,7 @@ final class HttpServer: ObservableObject {
             case "/kindle":
                 return html(WebAssets.kindle(items: store.all(), showAll: request.query["all"] == "1"))
             case "/send": return html(WebAssets.send)
+            case "/ssh": return html(WebAssets.sshHTML)
             case "/qr": return html(WebAssets.qr)
             case "/qr.js": return js(WebAssets.qrJS)
             case "/qrgen.js": return js(WebAssets.qrgenJS)

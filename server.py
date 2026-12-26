@@ -50,6 +50,9 @@ WEBCLIP_HTML = (Path(__file__).with_name("webclip.html")).read_text(encoding="ut
     if (Path(__file__).with_name("webclip.html")).is_file() else ""
 WEBCLIP_ICON = (Path(__file__).with_name("webclip-icon.png")).read_bytes() \
     if (Path(__file__).with_name("webclip-icon.png")).is_file() else b""
+# 第二个模块：SSH 连接页面（App 内 WebView 加载，通过 CoolBoat JS 桥调用原生 SSH）
+SSH_HTML = (Path(__file__).with_name("ssh_page.html")).read_text(encoding="utf-8") \
+    if (Path(__file__).with_name("ssh_page.html")).is_file() else ""
 
 # Kindle 实验性浏览器下载后能直接打开的格式
 KINDLE_EXTS = {"azw3", "azw", "mobi", "prc", "pdf", "txt", "kfx"}
@@ -447,6 +450,7 @@ section[id] { scroll-margin-top:74px; }
       <a href="#upload" class="active">传书</a>
       <a href="#send">扫码</a>
       <a href="#library">书库</a>
+      <a href="/ssh" style="color:var(--accent)">SSH 连接</a>
     </div>
   </div>
 </nav>
@@ -1127,6 +1131,8 @@ class Handler(BaseHTTPRequestHandler):
             return self._html(WEBCLIP_HTML or "<h1>缺少 webclip.html</h1>")
         if path == "/webclip-icon.png":
             return self._send(200, WEBCLIP_ICON, "image/png")
+        if path == "/ssh":
+            return self._html(SSH_HTML or "<h1>缺少 ssh_page.html</h1>")
 
         if path == "/qr.js":
             return self._send(200, QR_LIB_JS.encode("utf-8"), "application/javascript; charset=utf-8")

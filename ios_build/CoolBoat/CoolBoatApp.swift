@@ -5,11 +5,15 @@ import AVFoundation
 @main
 struct CoolBoatApp: App {
     @UIApplicationDelegateAdaptor(AppDelegate.self) private var appDelegate
+    // 台前调度 / 多窗口下共享同一个本地服务实例，避免多窗口重复绑定端口。
+    @StateObject private var server = HttpServer()
 
     var body: some Scene {
         WindowGroup {
             ContentView()
+                .environmentObject(server)
         }
+        // WindowGroup 在 iPadOS 上原生支持台前调度多窗口，保留系统「新建窗口」菜单。
     }
 }
 

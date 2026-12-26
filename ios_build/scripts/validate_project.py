@@ -35,6 +35,10 @@ def validate_pbxproj():
             errors.append(f"pbxproj 缺少目标: {key}")
     if "A100000000000000000003A0 /* CoolBoatShare.appex in Embed App Extensions */" not in text:
         errors.append("pbxproj 没有把分享扩展嵌入主 App")
+    for key in ("A10000000000000000000640 /* XCRemoteSwiftPackageReference \"swift-nio-ssh\" */",
+                "A10000000000000000000650 /* NIOSSH */"):
+        if key not in text:
+            errors.append(f"pbxproj 缺少 SwiftPM 依赖对象: {key}")
     print(f"pbxproj: {len(set(ids))} 个对象，{len(definitions)} 个定义")
 
 
@@ -43,7 +47,8 @@ def validate_files():
     expected = ["CoolBoatApp.swift", "ContentView.swift", "HttpServer.swift",
                 "LibraryStore.swift", "LocalNetwork.swift", "WebAssets.swift",
                 "WebBridge.swift", "ScannerView.swift", "KindleConverter.swift",
-                "DocToEpub.swift", "kindleconv-bridge.h", "Info.plist", "CoolBoat.entitlements"]
+                "DocToEpub.swift", "SshManager.swift", "kindleconv-bridge.h",
+                "Info.plist", "CoolBoat.entitlements"]
     for name in expected:
         if not (swift_dir / name).is_file():
             errors.append(f"缺少文件: CoolBoat/{name}")
@@ -128,7 +133,7 @@ def validate_plist():
 
 def validate_assets():
     text = (IOS / "CoolBoat/WebAssets.swift").read_text(encoding="utf-8")
-    for name in ["management", "send", "qr", "qrJS", "qrgenJS", "kindleQRHTML", "iconSVG"]:
+    for name in ["management", "send", "qr", "qrJS", "qrgenJS", "kindleQRHTML", "iconSVG", "sshHTML"]:
         m = re.search(rf"static let {name} = decoded\((.*?)\n    \)", text, re.S)
         if not m:
             errors.append(f"WebAssets.swift 缺少 {name}")
@@ -149,7 +154,7 @@ def validate_routes():
     swift = (IOS / "CoolBoat/HttpServer.swift").read_text(encoding="utf-8")
     for route in ["/api/upload", "/api/list", "/api/info", "/api/delete", "/api/rename",
                   "/api/convert", "/api/fetch", "/api/settings", "/api/backup",
-                  "/kindle", "/send", "/qr", "/qr.js", "/qrgen.js", "/d/"]:
+                  "/kindle", "/send", "/ssh", "/qr", "/qr.js", "/qrgen.js", "/d/"]:
         if route not in swift:
             errors.append(f"Swift 服务缺少路由 {route}")
         if route not in server:
@@ -269,8 +274,30 @@ def validate_workflow():
     print("Workflow: ios-ipa.yml 就位（云端 macOS 编译，可选正式签名）")
 
 
+def validate_package_resolved():
+    """SwiftPM 版本锁定文件，避免 CI 拉到要求更高 Xcode 的新版依赖。"""
+    import json
+    path = IOS / "CoolBoat.xcodeproj/project.xcworkspace/xcshareddata/swiftpm/Package.resolved"
+    if not path.is_file():
+        errors.append("缺少 Package.resolved（SwiftPM 依赖版本未锁定）")
+        return
+    try:
+        data = json.loads(path.read_text(encoding="utf-8"))
+        pins = {p["identity"]: p["state"]["version"] for p in data.get("pins", [])}
+    except Exception as e:
+        errors.append(f"Package.resolved 解析失败: {e}")
+        return
+    expected = {"swift-nio-ssh": "0.10.0", "swift-nio": "2.81.0",
+                "swift-crypto": "3.10.0", "swift-atomics": "1.2.0"}
+    for name, ver in expected.items():
+        if pins.get(name) != ver:
+            errors.append(f"Package.resolved 缺少或版本不符: {name} 应为 {ver}，实际 {pins.get(name)}")
+    print(f"SwiftPM: 锁定 {len(pins)} 个依赖版本")
+
+
 def main():
     validate_pbxproj()
+    validate_package_resolved()
     validate_files()
     validate_swift()
     validate_plist()
