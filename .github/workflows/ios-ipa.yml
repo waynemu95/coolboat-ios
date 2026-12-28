@@ -18,6 +18,8 @@ jobs:
     env:
       PROJECT: ios_build/CoolBoat.xcodeproj
       SCHEME: CoolBoat
+      # secrets 上下文不能在 step 的 if: 中直接引用，先在 job 级 env 计算布尔标记
+      HAS_SIGNING: ${{ secrets.P12_CERTIFICATE_BASE64 != '' }}
 
     steps:
       - name: Checkout
@@ -80,7 +82,7 @@ jobs:
       - name: Sign with developer certificate (optional)
         # 配置了 secrets 就产出一年有效的正式签名 IPA；没配置就跳过，
         # 产出未签名 IPA，用 Sideloadly / AltStore 在 Windows 上侧载签名。
-        if: ${{ secrets.P12_CERTIFICATE_BASE64 != '' }}
+        if: ${{ env.HAS_SIGNING == 'true' }}
         env:
           P12_CERTIFICATE_BASE64: ${{ secrets.P12_CERTIFICATE_BASE64 }}
           P12_PASSWORD: ${{ secrets.P12_PASSWORD }}
@@ -126,7 +128,7 @@ jobs:
           echo "已生成正式签名 IPA"
 
       - name: Package unsigned IPA
-        if: ${{ secrets.P12_CERTIFICATE_BASE64 == '' }}
+        if: ${{ env.HAS_SIGNING != 'true' }}
         run: |
           set -euo pipefail
           APP="${{ steps.app.outputs.path }}"
@@ -152,7 +154,7 @@ jobs:
           ls -la CoolBoat-unsigned.ipa
 
       - name: Package signed IPA
-        if: ${{ secrets.P12_CERTIFICATE_BASE64 != '' }}
+        if: ${{ env.HAS_SIGNING == 'true' }}
         run: ls -la CoolBoat-signed.ipa
 
       - name: Verify IPA structure
